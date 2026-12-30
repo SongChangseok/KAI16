@@ -1,0 +1,220 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --panel: #f3f5f4;
+  --line: #d5dbd8;
+  --control-line: #7f8b86;
+  --text: #17211d;
+  --muted: #57645e;
+  --accent: #1f6f5c;
+  --on-accent: #ffffff;
+  --user: #e2eeea;
+  --code: #eef1f0;
+  --danger: #a8321f;
+  --radius: 8px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141917;
+    --panel: #1b2220;
+    --line: #323c38;
+    --control-line: #788780;
+    --text: #e5ebe8;
+    --muted: #a0ada7;
+    --accent: #7cc9b3;
+    --on-accent: #0d1f19;
+    --user: #24352f;
+    --code: #202826;
+    --danger: #f0937f;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr) 290px;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.65 Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 버튼 */
+.ghost, .new-chat, #send, #stop {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--control-line);
+  background: transparent;
+  white-space: nowrap;
+}
+.ghost:hover, #stop:hover { background: var(--code); }
+.new-chat, #send { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.new-chat:hover, #send:hover:not(:disabled) { filter: brightness(1.1); }
+#send:disabled { opacity: 0.5; cursor: default; }
+
+/* 양쪽 패널 */
+.panel { background: var(--panel); padding: 16px; min-height: 0; overflow-y: auto; }
+.sidebar { display: flex; flex-direction: column; gap: 14px; border-right: 1px solid var(--line); }
+.settings { border-left: 1px solid var(--line); }
+.settings h2 { margin: 4px 0 18px; font-size: 1rem; }
+
+.session-list { list-style: none; margin: 0; padding: 3px; flex: 1; overflow-y: auto; }
+.session-list li { display: flex; align-items: center; border-radius: var(--radius); }
+.session-list li:hover { background: var(--code); }
+.session-list li.active { background: var(--user); }
+.session-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.active .session-open { font-weight: 600; }
+.session-delete { border: 0; background: none; padding: 6px 10px; min-height: 40px; font-size: 0.85rem; color: var(--muted); }
+.session-delete:hover { color: var(--danger); }
+.fine-print, .composer-hint { margin: 0; font-size: 0.8rem; color: var(--muted); }
+
+/* 채팅 */
+.chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.topbar { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.model-picker { flex: 1; min-width: 0; }
+.model-picker select {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  text-overflow: ellipsis;
+}
+
+.scroller { flex: 1; min-height: 0; overflow-y: auto; }
+.scroller:focus-visible { outline-offset: -2px; }
+.messages { max-width: 760px; margin: 0 auto; padding: 28px 20px; display: flex; flex-direction: column; gap: 26px; }
+.empty { margin: 16vh 0 0; }
+.empty h1 { margin: 0 0 6px; font-size: 1.5rem; line-height: 1.35; }
+.empty p { margin: 0; color: var(--muted); }
+
+.message.user { align-self: flex-end; max-width: 85%; padding: 10px 15px; border-radius: 14px 14px 3px 14px; background: var(--user); white-space: pre-wrap; }
+.message.assistant { min-width: 0; }
+.message-model { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+.message-note { margin: 10px 0 0; font-size: 0.9rem; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.message-note.error { color: var(--danger); }
+.message-note .ghost { min-height: 34px; padding: 3px 12px; color: var(--text); }
+
+.markdown > :first-child { margin-top: 0; }
+.markdown > :last-child { margin-bottom: 0; }
+.markdown h1, .markdown h2, .markdown h3, .markdown h4 { font-size: 1.1rem; line-height: 1.4; margin: 1.5em 0 0.5em; }
+.markdown h1 { font-size: 1.3rem; }
+.markdown h2 { font-size: 1.2rem; }
+.markdown a { color: var(--accent); }
+.markdown code { background: var(--code); border-radius: 4px; padding: 0.1em 0.35em; font: 0.9em/1.55 "Cascadia Code", Consolas, "D2Coding", monospace; }
+.markdown pre { background: var(--code); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; overflow-x: auto; }
+.markdown pre code { background: none; padding: 0; overflow-wrap: normal; }
+.markdown blockquote { margin: 1em 0; padding-left: 14px; border-left: 2px solid var(--line); color: var(--muted); }
+.markdown table { display: block; overflow-x: auto; border-collapse: collapse; }
+.markdown th, .markdown td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+
+.composer { display: flex; align-items: flex-end; gap: 8px; width: 100%; max-width: 760px; margin: 0 auto; padding: 0 20px; }
+.composer textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 200px;
+  padding: 9px 13px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  resize: none;
+}
+.composer textarea::placeholder { color: var(--muted); opacity: 1; }
+#send, #stop { min-height: 46px; }
+.composer-hint { width: 100%; max-width: 760px; margin: 0 auto; padding: 6px 20px 14px; }
+
+/* 설정 */
+.field { margin-bottom: 24px; }
+.field-head { position: relative; display: flex; align-items: center; gap: 7px; min-height: 34px; }
+.field-head label { font-weight: 600; font-size: 0.95rem; }
+.field-head output, .field-head input { margin-left: auto; }
+.field-head output { font-variant-numeric: tabular-nums; }
+.field input[type="number"] { width: 92px; padding: 4px 8px; border: 1px solid var(--control-line); border-radius: 6px; background: var(--bg); text-align: right; }
+.field input[type="range"] { width: 100%; margin: 4px 0; accent-color: var(--accent); }
+.field-note, .unsupported { margin: 2px 0 0; font-size: 0.85rem; line-height: 1.5; color: var(--muted); }
+.field.disabled label, .field.disabled output, .field.disabled input { opacity: 0.5; }
+.field.disabled input { cursor: not-allowed; }
+
+.switch { appearance: none; flex: none; width: 42px; height: 24px; margin: 0; border-radius: 12px; background: var(--control-line); cursor: pointer; position: relative; }
+.switch::after { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 18px; border-radius: 50%; background: var(--bg); transition: transform 0.15s; }
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(18px); }
+
+.tip { flex: none; width: 24px; height: 24px; padding: 0; border: 1px solid var(--control-line); border-radius: 50%; background: none; color: var(--muted); font-size: 0.8rem; line-height: 1; cursor: help; }
+.tip-text {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  right: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--text);
+  color: var(--bg);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  visibility: hidden;
+}
+.tip:hover + .tip-text, .tip:focus + .tip-text, .tip-text:hover { visibility: visible; }
+.tip.dismissed + .tip-text { visibility: hidden; }
+/* 포커스와 hover가 서로 다른 툴팁에 있으면 hover한 쪽만 보인다 */
+.settings:has(.tip:hover) .tip:not(:hover) + .tip-text { visibility: hidden; }
+
+.toast { position: fixed; z-index: 30; bottom: 100px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 8px 10px 8px 16px; border-radius: var(--radius); background: var(--text); color: var(--bg); white-space: nowrap; }
+.toast button { border: 0; background: none; padding: 6px; font-weight: 600; text-decoration: underline; }
+.backdrop { position: fixed; inset: 0; z-index: 10; background: rgb(0 0 0 / 0.45); }
+
+/* 좁은 화면에서는 패널이 서랍으로 바뀐다 */
+.only-narrow, .only-medium { display: none; }
+
+@media (max-width: 1080px) {
+  body { grid-template-columns: 250px minmax(0, 1fr); }
+  .only-medium { display: block; }
+  .settings { position: fixed; z-index: 20; inset: 0 0 0 auto; width: min(310px, 88vw); visibility: hidden; }
+  .settings.open { visibility: visible; }
+}
+@media (max-width: 720px) {
+  body { grid-template-columns: minmax(0, 1fr); }
+  .only-narrow { display: block; }
+  .sidebar { position: fixed; z-index: 20; inset: 0 auto 0 0; width: min(290px, 88vw); visibility: hidden; }
+  .sidebar.open { visibility: visible; }
+  .topbar { padding: 10px 14px; }
+  .messages { padding: 20px 14px; }
+  .composer { padding: 0 14px; }
+  .composer-hint { padding: 6px 14px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
