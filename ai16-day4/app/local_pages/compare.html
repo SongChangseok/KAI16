@@ -2,34 +2,177 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>모델 비교 (로컬 전용)</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/fonts/pretendard.css">
 <link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/compare.css">
 <script type="module" src="/local/compare.js"></script>
+<script type="module" src="/local/eval.js"></script>
 </head>
-<body>
-<main class="compare">
-  <header>
-    <h1>모델 비교</h1>
-    <span class="badge">로컬 전용</span>
-    <span class="badge" id="mock" hidden>모의 응답</span>
-    <span class="muted" id="prompt"></span>
-    <a href="/">대화 화면</a>
-  </header>
-  <section>
-    <h2>질문</h2>
-    <div id="questions"></div>
-    <button type="button" id="add">질문 추가</button>
+<body class="lab">
+<header class="labbar">
+  <a class="iconbtn" href="/" aria-label="요청문 만들기로 돌아가기" data-icon="left"></a>
+  <h1>모델 비교</h1>
+  <span class="badge">로컬 전용</span>
+  <span class="badge" id="mock" hidden>모의 응답</span>
+  <nav class="seg" aria-label="비교 방식">
+    <button type="button" data-tab="quick">빠른 비교</button>
+    <button type="button" data-tab="eval">평가</button>
+  </nav>
+</header>
+
+<!-- 빠른 비교: 왼쪽에서 정하고 오른쪽에서 견준다 -->
+<main id="tab-quick" class="quick">
+  <section class="setup" aria-label="비교 설정">
+    <div class="setup-body">
+      <h2>질문</h2>
+      <div id="questions"></div>
+      <button type="button" id="add"><span data-icon="plus"></span>질문 추가</button>
+      <fieldset id="models" class="picks"><legend>모델</legend></fieldset>
+      <fieldset><legend>시스템 프롬프트</legend>
+        <div class="seg" id="version">
+          <label><input type="radio" name="version" value="v1">v1</label>
+          <label><input type="radio" name="version" value="v2">v2</label>
+          <label><input type="radio" name="version" value="v3">v3</label>
+        </div>
+        <p class="muted" id="prompt"></p>
+      </fieldset>
+    </div>
+    <footer>
+      <progress id="bar" aria-label="진행" hidden></progress>
+      <p class="muted" id="progress" role="status"></p>
+      <strong id="count" role="status"></strong>
+      <button type="button" class="primary cta" id="run">비교하기</button>
+      <button type="button" class="cta" id="stop" hidden>멈추기</button>
+    </footer>
   </section>
-  <fieldset id="models"><legend>모델</legend></fieldset>
-  <div class="run">
-    <strong id="count" role="status"></strong>
-    <button type="button" class="primary" id="run">실행</button>
-    <button type="button" id="stop" hidden>중지</button>
-    <span class="muted" id="progress" role="status"></span>
-  </div>
-  <section id="results" aria-label="비교 결과"></section>
+  <section id="results" aria-label="비교 결과">
+    <div class="blank"><h3>같은 질문에 모델마다 어떻게 답하는지 견줘 보세요</h3><p>왼쪽에서 질문과 모델을 고르고 비교하면, 여기에 답변이 나란히 나와요.</p></div>
+  </section>
 </main>
+
+<!-- 평가: 왼쪽은 평가셋과 단계, 오른쪽은 작업 공간 -->
+<main id="tab-eval" class="eval" hidden>
+  <aside class="rail">
+    <div class="set">
+      <label for="set">평가셋</label>
+      <div><select id="set"></select>
+        <button type="button" class="iconbtn" id="set-more" aria-label="평가셋 관리" aria-haspopup="true" data-icon="more"></button></div>
+    </div>
+    <nav class="steps" aria-label="평가 단계">
+      <button type="button" data-step="items"><i>1</i><b>문항</b><span id="s-items"></span></button>
+      <button type="button" data-step="prompt"><i>2</i><b>프롬프트</b><span id="s-prompt"></span></button>
+      <button type="button" data-step="run"><i>3</i><b>실행</b><span id="s-run"></span></button>
+      <button type="button" data-step="results"><i>4</i><b>결과</b><span id="s-results"></span></button>
+    </nav>
+  </aside>
+  <div class="space">
+    <p class="error-box" id="e-error" role="alert" hidden></p>
+
+    <section id="step-items">
+      <header class="steph"><div><h2>문항</h2><span id="items-state" role="status" class="muted"></span></div>
+        <div class="actions">
+          <button type="button" id="paste-open">표로 한 번에 추가</button>
+          <button type="button" class="primary" id="items-save">저장하기</button>
+        </div></header>
+      <div class="split">
+        <div class="panel list"><ol id="item-list"></ol>
+          <button type="button" id="item-add"><span data-icon="plus"></span>문항 추가</button></div>
+        <div class="panel" id="items"></div>
+      </div>
+    </section>
+
+    <section id="step-prompt" hidden>
+      <header class="steph"><div><h2>프롬프트</h2><span class="muted">어느 버전이든 공통 가이드가 뒤에 붙어요</span></div></header>
+      <div class="prompts">
+        <div class="panel">
+          <header><div class="seg" role="group" aria-label="참고할 프롬프트">
+            <button type="button" data-ref="p1">v1</button><button type="button" data-ref="p3">v3</button><button type="button" data-ref="guide">공통 가이드</button>
+          </div><span class="muted">읽기 전용</span></header>
+          <pre class="prompt" id="p1" tabindex="0"></pre>
+          <pre class="prompt" id="p3" tabindex="0" hidden></pre>
+          <pre class="prompt" id="guide" tabindex="0" hidden></pre>
+        </div>
+        <div class="panel">
+          <header><div><h3>v2 고치기</h3><span id="p2-state" role="status" class="muted"></span></div>
+            <div class="actions"><button type="button" id="p2-copy">v1에서 가져오기</button>
+              <button type="button" class="primary" id="p2-save">저장하기</button></div></header>
+          <textarea id="p2" maxlength="20000" aria-label="v2 프롬프트"></textarea>
+        </div>
+      </div>
+      <p class="muted">대화 화면에서 쓰는 v3는 prompts/v3.txt 파일에서 고칠 수 있어요.</p>
+    </section>
+
+    <section id="step-run" hidden>
+      <header class="steph"><div><h2>실행</h2><span class="muted">저장된 문항을 고른 모델과 버전으로 모두 실행해요</span></div></header>
+      <div class="panel runform">
+        <fieldset id="e-models" class="picks"><legend>모델</legend></fieldset>
+        <fieldset id="e-versions" class="picks three"><legend>프롬프트 버전</legend>
+          <label><input type="checkbox" value="v1" checked><b>v1</b></label>
+          <label><input type="checkbox" value="v2"><b>v2</b></label>
+          <label><input type="checkbox" value="v3"><b>v3</b></label>
+        </fieldset>
+        <footer>
+          <p id="e-count" role="status"></p>
+          <p class="error" id="e-block"></p>
+          <progress id="e-bar" aria-label="진행" hidden></progress>
+          <p class="muted" id="e-progress" role="status"></p>
+          <button type="button" class="primary cta" id="e-run">실행하기</button>
+          <button type="button" class="cta" id="e-stop" hidden>멈추기</button>
+          <button type="button" class="cta" id="e-view" hidden>결과 보기</button>
+        </footer>
+      </div>
+    </section>
+
+    <section id="step-results" hidden>
+      <header class="steph"><div><h2>결과</h2></div>
+        <button type="button" id="runs-title" aria-haspopup="dialog"></button></header>
+      <div id="e-scores"></div>
+      <details id="sum-box"><summary>자세한 수치와 실행 당시 프롬프트</summary><div id="e-summary"></div></details>
+      <div id="e-results"></div>
+    </section>
+  </div>
+</main>
+
+<div class="menu" id="set-menu" popover>
+  <button type="button" id="set-new">새 평가셋</button>
+  <button type="button" id="set-copy">복제하기</button>
+  <button type="button" id="set-rename">이름 바꾸기</button>
+  <button type="button" id="set-delete">삭제하기</button>
+</div>
+<dialog id="set-dialog" aria-labelledby="set-form-label">
+  <form id="set-form">
+    <h2 id="set-form-label"></h2>
+    <input id="set-name" maxlength="60" required autocomplete="off" aria-labelledby="set-form-label">
+    <p class="error" id="set-error" role="alert" hidden></p>
+    <div class="two"><button type="button" id="set-cancel">닫기</button><button class="primary" id="set-ok"></button></div>
+  </form>
+</dialog>
+<dialog id="paste-dialog" class="wide" aria-labelledby="paste-title">
+  <form method="dialog">
+    <h2 id="paste-title">표로 한 번에 추가</h2>
+    <p>열 순서는 질문, 기대 행동, 실패 기준이에요. 스프레드시트나 Notion에서 복사한 표, CSV, JSON을 넣을 수 있어요.</p>
+    <textarea id="paste" rows="8" aria-label="붙여 넣을 표"></textarea>
+    <p class="error" id="paste-state" role="status"></p>
+    <div class="two"><button type="button" data-close>닫기</button><button type="button" class="primary" id="paste-add">추가하기</button></div>
+  </form>
+</dialog>
+<dialog id="runs-dialog" class="wide" aria-labelledby="runs-head">
+  <form method="dialog">
+    <h2 id="runs-head">비교할 결과</h2>
+    <p>저장된 결과를 불러올 뿐, 모델을 다시 부르지 않아요.</p>
+    <div class="runlist"><ul id="runs"></ul>
+      <details id="others"><summary id="others-title"></summary><ul id="other-runs"></ul></details></div>
+    <button class="primary cta">확인</button>
+  </form>
+</dialog>
+<dialog id="confirm" aria-describedby="confirm-text">
+  <form method="dialog">
+    <p id="confirm-text"></p>
+    <div class="two"><button type="button" data-close autofocus>닫기</button><button class="primary" id="confirm-ok" value="ok"></button></div>
+  </form>
+</dialog>
 </body>
 </html>

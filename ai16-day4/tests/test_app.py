@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import llm
-from app.config import MODELS, load_settings
+from app.config import DEFAULT_CHAT_MODEL, GUIDE_FILE, MODELS, ROOT, load_settings
 from app.main import create_app
 
 KEY = "test-secret-key"
@@ -35,21 +35,20 @@ def events(res):
     return [json.loads(e[6:]) for e in res.text.strip().split("\n\n")]
 
 
-def test_stream_and_plain_multiturn():
+def test_always_streams_multiturn():
     messages = [user("첫 질문"), {"role": "assistant", "content": "답"}, user("둘째")]
-    body = {"model": MODELS[1], "messages": messages}
+    body = {"messages": messages}
     got = events(client().post("/api/chat", json=body))
     assert len(got) > 5 and got[-1]["type"] == "done"
     text = "".join(e.get("text", "") for e in got)
     assert "2번째" in text and "첫 질문" in text
-    assert client().post("/api/chat", json={**body, "stream": False}).json()["text"] == text
+    assert events(client().post("/api/chat", json={**body, "stream": False})) == got  # 브라우저가 끌 수 없다
 
 
 @pytest.mark.parametrize("body", [
-    {"model": "other/model", "messages": [user("a")]},
-    {"model": MODELS[0], "messages": []},
-    {"model": MODELS[0], "messages": [user("  ")]},
-    {"model": MODELS[0], "messages": [{"role": "system", "content": "x"}, user("a")]},
+    {"messages": []},
+    {"messages": [user("  ")]},
+    {"messages": [{"role": "system", "content": "x"}, user("a")]},
 ])
 def test_rejects_bad_input(body):
     assert client().post("/api/chat", json=body).status_code == 422
@@ -125,7 +124,7 @@ def test_openrouter_errors_are_safe(response, caplog):
 def test_system_prompt_added_by_server_and_key_not_exposed(monkeypatch):
     seen = {}
 
-    async def fake(model, messages, stream, search):
+    async def fake(model, messages, stream, search=False):
         seen["messages"] = messages
         yield "ok"
     monkeypatch.setattr(llm, "mock", fake)
@@ -135,6 +134,22 @@ def test_system_prompt_added_by_server_and_key_not_exposed(monkeypatch):
     assert "프롬프트 제작 도우미" in seen["messages"][0]["content"]
     pages = [c.get(p) for p in ("/", "/api/config", "/static/chat.js", "/local/compare")]
     assert all(KEY not in r.text and KEY not in str(r.headers) for r in [res, *pages])
+
+
+def test_guide_is_always_appended(monkeypatch):
+    seen = []
+
+    async def fake(model, messages, stream, search=False):
+        seen.append([m["content"] for m in messages if m["role"] == "system"])
+        yield "ok"
+    monkeypatch.setattr(llm, "mock", fake)
+    v1, v2, v3, guide = ((ROOT / "prompts" / f).read_text("utf-8").strip() for f in ("v1.txt", "v2.txt", "v3.txt", GUIDE_FILE))
+    c = client()
+    c.post("/api/chat", json={"messages": [user("a")]})
+    for version in ("v1", "v2", "v3"):
+        c.post("/api/local/compare", json={**COMPARE, "version": version})
+    assert seen == [[f"{v}\n\n{guide}"] for v in (v3, v1, v2, v3)]
+    assert c.post("/api/local/compare", json={**COMPARE, "version": "other"}).status_code == 422
 
 
 CITE = {"type": "url_citation", "url_citation": {"url": "https://a.example/x", "title": "A"}}
@@ -166,37 +181,52 @@ def test_search_tool_absent_when_off():
     assert call(handler, False) == ["답"]
 
 
-@pytest.mark.parametrize("stream", [True, False])
-def test_search_is_opt_in_per_request(monkeypatch, stream):
+def test_server_decides_model_and_search(monkeypatch):
     seen = []
 
-    async def fake(model, messages, stream, search):
-        seen.append(search)
+    async def fake(model, messages, stream, search=False):
+        seen.append((model, search))
         yield "ok"
     monkeypatch.setattr(llm, "mock", fake)
-    c, body = client(), {"model": MODELS[0], "messages": [user("a")], "stream": stream}
+    c, body = client({**LOCAL, "CHAT_MODEL": MODELS[1]}), {"messages": [user("a")]}
     c.post("/api/chat", json=body)
-    c.post("/api/chat", json={**body, "search": True})
+    c.post("/api/chat", json={**body, "model": MODELS[2], "search": False})  # 브라우저가 바꿀 수 없다
     c.post("/api/local/compare", json=COMPARE)
-    assert seen == [False, True, False]
-    assert c.post("/api/chat", json={**body, "search": "yes"}).status_code == 422
+    client().post("/api/chat", json=body)
+    assert seen == [(MODELS[1], True), (MODELS[1], True), (MODELS[0], False), (DEFAULT_CHAT_MODEL, True)]
+    assert c.post("/api/local/compare", json={**COMPARE, "model": "other/model"}).status_code == 422
 
 
-def test_live_deployment_requires_password(monkeypatch):
-    async def fake(model, messages, stream, search):
+def test_wrong_chat_model_stops_startup():
+    with pytest.raises(ValueError, match="CHAT_MODEL"):
+        load_settings({"CHAT_MODEL": "other/model"})
+
+
+def test_models_hidden_when_deployed():
+    assert client({}).get("/api/config").json() == {"mock": True, "compare": False}
+    assert client().get("/api/config").json()["models"] == list(MODELS)
+
+
+def test_live_deployment_opens_without_login(monkeypatch):
+    async def fake(model, messages, stream, search=False):
         yield "ok"
     monkeypatch.setattr(llm, "openrouter", fake)
-    password = "correct-horse-battery"
-    body = {"model": MODELS[0], "messages": [user("a")], "stream": False}
-    live = {"VERCEL": "1", "LLM_MODE": "live"}
-    for env in (live, {**live, "APP_PASSWORD": "short"}):
-        assert client(env).get("/").status_code == 503
-        assert client(env).post("/api/chat", json=body, auth=("a", "short")).status_code == 503
-    c = client({**live, "APP_PASSWORD": password})
-    for auth in (None, ("a", "wrong"), ("a", "")):
-        assert c.get("/", auth=auth).status_code == 401
-        assert c.post("/api/chat", json=body, auth=auth).status_code == 401
-    assert c.get("/", headers={"authorization": "Basic !!"}).status_code == 401
-    assert c.post("/api/chat", json=body, auth=("any", password)).json()["text"] == "ok"
-    assert c.get("/local/compare", auth=("any", password)).status_code == 404
-    assert client({**LOCAL, "LLM_MODE": "live"}).get("/").status_code == 200
+    c = client({"VERCEL": "1", "LLM_MODE": "live"}, host="203.0.113.5", base="https://app.example")
+    assert c.get("/").status_code == 200
+    assert events(c.post("/api/chat", json={"messages": [user("a")]}))[0]["text"] == "ok"
+    # 공개해도 비교와 평가는 계속 막고, 다른 사이트에서 온 요청도 받지 않는다
+    for path in ("/local/compare", "/api/local/compare", "/api/local/eval"):
+        assert c.get(path).status_code == 404
+    evil = {"origin": "https://evil.example"}
+    assert c.post("/api/chat", json={"messages": [user("a")]}, headers=evil).status_code == 403
+
+
+def test_page_assets_are_self_hosted_and_fonts_cached():
+    c = client()
+    page = c.get("/").text
+    for path in ("/static/fonts/pretendard.css", "/static/style.css", "/static/chat.css", "/static/chat.js", "/static/icon.svg"):
+        assert path in page and c.get(path).status_code == 200
+    font = "/static/fonts/woff2-dynamic-subset/PretendardVariable.subset.0.woff2"
+    assert "immutable" in c.get(font).headers["cache-control"]
+    assert c.get("/static/fonts/none.woff2").headers["cache-control"] == "no-cache"
+    assert c.get("/static/chat.js").headers["cache-control"] == "no-cache"

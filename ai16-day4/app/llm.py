@@ -23,13 +23,13 @@ WEB_SEARCH = {
 TIMEOUT = httpx.Timeout(120, connect=10)
 
 MESSAGES = {
-    400: "모델이 요청을 처리하지 못했습니다. 다른 모델을 선택해 보세요.",
+    400: "요청을 처리하지 못했어요. 내용을 조금 바꿔서 다시 보내 주세요.",
     401: "서버의 API 키 설정을 확인해 주세요.",
-    402: "OpenRouter 크레딧이 부족합니다.",
-    403: "이 요청은 모델 제공사에서 허용되지 않았습니다.",
-    404: "선택한 모델을 찾을 수 없습니다.",
-    408: "응답 시간이 초과되었습니다. 다시 시도해 주세요.",
-    429: "요청이 많습니다. 잠시 후 다시 시도해 주세요.",
+    402: "OpenRouter 크레딧이 부족해요. 충전한 뒤 다시 보내 주세요.",
+    403: "모델 제공사가 이 요청을 허용하지 않았어요. 내용을 바꿔서 보내 주세요.",
+    404: "설정된 모델을 찾을 수 없어요. 서버의 모델 설정을 확인해 주세요.",
+    408: "답변이 너무 오래 걸려서 멈췄어요. 다시 보내 주세요.",
+    429: "지금 요청이 많아요. 잠시 뒤 다시 보내 주세요.",
 }
 
 
@@ -41,18 +41,27 @@ def _error(code) -> LLMError:
     # 제공사 오류 본문은 기록하거나 전달하지 않고 코드만 남긴다.
     code = code if isinstance(code, int) else 0
     log.warning("OpenRouter error code=%s", code)
-    return LLMError(MESSAGES.get(code, "모델 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요."))
+    return LLMError(MESSAGES.get(code, "답변을 받지 못했어요. 잠시 뒤 다시 보내 주세요."))
 
 
-class SearchRecord:
-    """API 응답에 실제로 들어 있던 검색 기록만 모은다. 횟수 기록이 없으면 None(확인 불가)."""
+class ApiRecord:
+    """API 응답에 실제로 들어 있던 값만 모은다. 기록이 없으면 None(확인 불가)이며 추정하지 않는다."""
 
     def __init__(self):
         self.count: int | None = None
         self.sources: dict[str, str] = {}
+        self.input_tokens: int | None = None
+        self.output_tokens: int | None = None
+        self.cost: float | None = None  # OpenRouter가 청구한 금액(USD 크레딧)
 
     def read(self, data: dict):
         usage = data.get("usage")
+        if isinstance(usage, dict):
+            for name, key in (("input_tokens", "prompt_tokens"), ("output_tokens", "completion_tokens")):
+                if type(usage.get(key)) is int:
+                    setattr(self, name, usage[key])
+            if type(usage.get("cost")) in (int, float):
+                self.cost = usage["cost"]
         details = usage.get("server_tool_use_details") if isinstance(usage, dict) else None
         count = details.get("web_search_requests") if isinstance(details, dict) else None
         if type(count) is int and count >= 0:
@@ -71,17 +80,17 @@ class SearchRecord:
         return {"count": self.count, "sources": [{"url": u, "title": t} for u, t in self.sources.items()]}
 
 
-def _parse(raw: str, record: SearchRecord) -> tuple[str, str | None]:
+def _parse(raw: str, record: ApiRecord) -> tuple[str, str | None]:
     try:
         data = json.loads(raw)
     except ValueError:
         raise _error(0) from None
     if not isinstance(data, dict):
         raise _error(0)
+    record.read(data)
     if data.get("error"):
         err = data["error"]
         raise _error(err.get("code") if isinstance(err, dict) else 0)
-    record.read(data)
     if not data.get("choices"):
         return "", None
     choice = data["choices"][0]
@@ -92,14 +101,15 @@ def _parse(raw: str, record: SearchRecord) -> tuple[str, str | None]:
     return part.get("content") or "", choice.get("finish_reason")
 
 
-async def openrouter(model: str, messages: list[dict], stream: bool, search: bool = False, transport=None) -> AsyncIterator[str | dict]:
+async def openrouter(model: str, messages: list[dict], stream: bool, search: bool = False, transport=None,
+                     record: ApiRecord | None = None) -> AsyncIterator[str | dict]:
     key = read_api_key()
     if not key:
         raise _error(401)
     body = {"model": model, "messages": messages, "stream": stream, "max_tokens": MAX_TOKENS}
     if search:
         body |= WEB_SEARCH
-    record = SearchRecord()
+    record = record or ApiRecord()
     got_text, finish = False, None
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT, transport=transport) as client:
@@ -121,7 +131,7 @@ async def openrouter(model: str, messages: list[dict], stream: bool, search: boo
                             got_text = True
                             yield text
                     if not done and not finish:
-                        raise LLMError("응답이 중간에 끊겼습니다. 다시 시도해 주세요.")
+                        raise LLMError("답변이 중간에 끊겼어요. 다시 보내 주세요.")
                 else:
                     text, finish = _parse((await res.aread()).decode("utf-8", "replace"), record)
                     if text:
@@ -131,28 +141,29 @@ async def openrouter(model: str, messages: list[dict], stream: bool, search: boo
         raise _error(408) from None
     except httpx.HTTPError as exc:
         log.warning("OpenRouter connection error type=%s", type(exc).__name__)
-        raise LLMError("모델 서버에 연결하지 못했습니다.") from None
+        raise LLMError("모델 서버에 연결하지 못했어요. 잠시 뒤 다시 보내 주세요.") from None
     if not got_text:
-        raise LLMError("모델이 빈 응답을 보냈습니다. 다시 시도해 주세요.")
+        raise LLMError("빈 답변이 왔어요. 다시 보내 주세요.")
     if finish == "length":
-        yield "\n\n(길이 제한으로 답변이 잘렸습니다.)"
+        yield "\n\n(답변이 길어서 여기까지만 받았어요.)"
     if search:
         yield record.result()
 
 
-async def mock(model: str, messages: list[dict], stream: bool, search: bool = False) -> AsyncIterator[str | dict]:
+async def mock(model: str, messages: list[dict], stream: bool, search: bool = False,
+               record: ApiRecord | None = None) -> AsyncIterator[str | dict]:
     """네트워크를 쓰지 않는다. '[오류]', '[오류:모델명 일부]', '[기록없음]'으로 해당 상황을 흉내 낸다."""
     question = messages[-1]["content"]
     turn = sum(m["role"] == "user" for m in messages)
     await asyncio.sleep(0.4)
     hit = re.search(r"\[오류(?::([^\]]+))?\]", question)
     if hit and (not hit[1] or hit[1].strip() in model):
-        raise LLMError("모의 오류입니다. 실제 요청은 보내지 않았습니다.")
+        raise LLMError("연습용 오류예요. 실제 요청은 보내지 않았어요.")
     topic = " ".join(question.split())[:80]
     if turn == 1:
         text = (
             f"**[모의 응답 · {turn}번째 질문]**\n\n"
-            f"목적을 이렇게 이해했습니다: {topic}\n\n"
+            f"목적을 이렇게 이해했어요: {topic}\n\n"
             "결과를 바꿀 만한 세 가지만 확인할게요.\n\n"
             "1. 가장 불편한 점은 무엇인가요? 예: 입력 칸이 작음\n"
             "2. 꼭 **유지할 부분**이 있나요? 예: 현재 색상과 로고\n"
@@ -161,11 +172,14 @@ async def mock(model: str, messages: list[dict], stream: bool, search: bool = Fa
     else:
         first = next(m["content"] for m in messages if m["role"] == "user")
         text = (
-            f"**[모의 응답 · {turn}번째 질문]**\n\n지금까지의 내용을 요청문으로 정리했습니다.\n\n"
+            f"**[모의 응답 · {turn}번째 질문]**\n\n지금까지의 내용을 요청문으로 정리했어요.\n\n"
             f"```text\n목표\n- {' '.join(first.split())[:80]}\n\n바꿀 부분\n- {topic}\n\n"
             "유지할 부분\n- 기존 기능과 데이터 (가정)\n\n완료 확인 방법\n"
             "- 먼저 관련 파일을 확인하고, 수정 후 화면에서 동작을 확인해 주세요.\n```"
         )
+    if record and "[기록없음]" not in question:  # 화면 확인용 모의 값
+        record.input_tokens = sum(len(m["content"]) for m in messages)
+        record.output_tokens, record.cost = len(text), 0
     step = 6 if stream else len(text)
     for i in range(0, len(text), step):
         yield text[i:i + step]

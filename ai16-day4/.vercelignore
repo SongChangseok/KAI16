@@ -9,3 +9,6 @@ tests
 app/local_pages
 README.md
 requirements-dev.txt
+local_data
+app/evals.py
+DESIGN.md
