@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>프롬프트 제작기</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/chat.js"></script>
+</head>
+<body class="chat">
+<nav class="side" id="side" aria-label="대화 목록">
+  <h1>프롬프트 제작기</h1>
+  <button type="button" class="primary" id="new">새 대화</button>
+  <ul id="sessions"></ul>
+  <p class="muted">대화는 이 브라우저에만 저장됩니다.</p>
+</nav>
+<main class="talk">
+  <div class="bar">
+    <button type="button" id="menu" aria-controls="side" aria-expanded="false">대화 목록</button>
+    <label>모델 <select id="model"></select></label>
+    <label><input type="checkbox" id="stream"> Stream 모드</label>
+    <label title="켜면 모델이 필요할 때 검색하며, 검색마다 추가 비용이 듭니다"><input type="checkbox" id="search"> 웹 검색</label>
+    <span class="badge" id="mock" hidden>모의 응답</span>
+    <a class="right" id="compare" href="/local/compare" hidden>모델 비교</a>
+  </div>
+  <div id="log"></div>
+  <form id="composer">
+    <p class="error" id="error" role="alert" hidden></p>
+    <div class="row">
+      <textarea id="input" rows="2" maxlength="50000" aria-label="메시지" placeholder="만들거나 바꾸고 싶은 것을 적어 주세요"></textarea>
+      <button class="primary" id="send">보내기</button>
+    </div>
+    <p class="muted">Enter로 보내고 Shift+Enter로 줄을 바꿉니다.</p>
+  </form>
+</main>
+</body>
+</html>

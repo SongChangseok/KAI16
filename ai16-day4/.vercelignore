@@ -1,0 +1,11 @@
+.env
+.env.*
+.venv
+.vercel
+.pytest_cache
+__pycache__
+*.log
+tests
+app/local_pages
+README.md
+requirements-dev.txt

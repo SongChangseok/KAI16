@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모델 비교 (로컬 전용)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/local/compare.js"></script>
+</head>
+<body>
+<main class="compare">
+  <header>
+    <h1>모델 비교</h1>
+    <span class="badge">로컬 전용</span>
+    <span class="badge" id="mock" hidden>모의 응답</span>
+    <span class="muted" id="prompt"></span>
+    <a href="/">대화 화면</a>
+  </header>
+  <section>
+    <h2>질문</h2>
+    <div id="questions"></div>
+    <button type="button" id="add">질문 추가</button>
+  </section>
+  <fieldset id="models"><legend>모델</legend></fieldset>
+  <div class="run">
+    <strong id="count" role="status"></strong>
+    <button type="button" class="primary" id="run">실행</button>
+    <button type="button" id="stop" hidden>중지</button>
+    <span class="muted" id="progress" role="status"></span>
+  </div>
+  <section id="results" aria-label="비교 결과"></section>
+</main>
+</body>
+</html>
