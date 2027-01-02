@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>다중 LLM 챗봇</title>
+    <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/vendor/marked.umd.js" defer></script>
+    <script src="/static/vendor/purify.min.js" defer></script>
+    <script src="/static/app.js" type="module"></script>
+  </head>
+  <body>
+    <aside id="sidebar" class="panel sidebar" aria-label="대화 목록">
+      <button id="new-chat" class="new-chat" type="button">새 대화</button>
+      <ul id="session-list" class="session-list"></ul>
+      <p class="fine-print">대화는 이 브라우저에만 저장됩니다.</p>
+    </aside>
+
+    <main class="chat">
+      <header class="topbar">
+        <button id="open-sidebar" class="ghost only-narrow" type="button" aria-controls="sidebar" aria-expanded="false">대화</button>
+        <label class="model-picker">
+          <span class="sr-only">모델</span>
+          <select id="model" disabled>
+            <option>모델 불러오는 중…</option>
+          </select>
+        </label>
+        <button id="open-settings" class="ghost only-medium" type="button" aria-controls="settings" aria-expanded="false">설정</button>
+      </header>
+
+      <div id="scroller" class="scroller" tabindex="0" role="region" aria-label="대화 내용">
+        <div id="messages" class="messages"></div>
+      </div>
+
+      <form id="composer" class="composer">
+        <label class="sr-only" for="input">메시지</label>
+        <textarea id="input" rows="1" maxlength="20000" placeholder="메시지를 입력하세요"></textarea>
+        <button id="send" type="submit">보내기</button>
+        <button id="stop" type="button" hidden>중지</button>
+      </form>
+      <p class="composer-hint">Enter로 보내고 Shift+Enter로 줄을 바꿉니다.</p>
+    </main>
+
+    <aside id="settings" class="panel settings" aria-label="응답 설정">
+      <h2>응답 설정</h2>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="stream">Stream 모드</label>
+          <input id="stream" class="switch" type="checkbox" role="switch" />
+        </div>
+        <p class="field-note">켜면 답변이 생성되는 대로 나타나고, 끄면 완성된 뒤 한 번에 나타납니다.</p>
+      </div>
+
+      <div class="field" data-param="temperature">
+        <div class="field-head">
+          <label for="temperature">Temperature</label>
+          <button class="tip" type="button" aria-label="Temperature 설명" aria-describedby="tip-temperature">?</button>
+          <span id="tip-temperature" class="tip-text" role="tooltip">답변의 무작위성입니다. 낮으면 일관되고 예측 가능한 답을, 높으면 다양하고 창의적인 답을 냅니다. 범위 0~2, 기본값 1.</span>
+          <output for="temperature"></output>
+        </div>
+        <input id="temperature" type="range" min="0" max="2" step="0.1" />
+        <p class="unsupported" hidden>이 모델은 지원하지 않습니다.</p>
+      </div>
+
+      <div class="field" data-param="top_k">
+        <div class="field-head">
+          <label for="top_k">Top-K</label>
+          <button class="tip" type="button" aria-label="Top-K 설명" aria-describedby="tip-top_k">?</button>
+          <span id="tip-top_k" class="tip-text" role="tooltip">다음 토큰을 확률이 높은 K개 후보 중에서만 고릅니다. 작을수록 답변이 보수적입니다. 0이면 제한하지 않습니다. 범위 0~1000, 기본값 0.</span>
+          <input id="top_k" type="number" min="0" max="1000" step="1" inputmode="numeric" />
+        </div>
+        <p class="unsupported" hidden>이 모델은 지원하지 않습니다.</p>
+      </div>
+
+      <div class="field" data-param="top_p">
+        <div class="field-head">
+          <label for="top_p">Top-P</label>
+          <button class="tip" type="button" aria-label="Top-P 설명" aria-describedby="tip-top_p">?</button>
+          <span id="tip-top_p" class="tip-text" role="tooltip">누적 확률이 P에 이를 때까지의 상위 후보 중에서만 토큰을 고릅니다. 낮을수록 답변이 좁고 안정적입니다. 보통 Temperature와 둘 중 하나만 조절합니다. 범위 0~1, 기본값 1.</span>
+          <output for="top_p"></output>
+        </div>
+        <input id="top_p" type="range" min="0" max="1" step="0.05" />
+        <p class="unsupported" hidden>이 모델은 지원하지 않습니다.</p>
+      </div>
+
+      <div class="field" data-param="max_tokens">
+        <div class="field-head">
+          <label for="max_tokens">최대 출력 토큰</label>
+          <button class="tip" type="button" aria-label="최대 출력 토큰 설명" aria-describedby="tip-max_tokens">?</button>
+          <span id="tip-max_tokens" class="tip-text" role="tooltip">답변 하나가 쓸 수 있는 토큰의 상한입니다. 추론하는 모델은 추론에 쓴 토큰도 포함됩니다. 이 값에 닿으면 답변이 중간에 잘립니다. 범위 1~<span id="max-tokens-limit">8192</span>, 기본값 2048.</span>
+          <input id="max_tokens" type="number" min="1" max="8192" step="1" inputmode="numeric" />
+        </div>
+        <p class="unsupported" hidden>이 모델은 지원하지 않습니다.</p>
+      </div>
+
+      <button id="reset" class="ghost" type="button">기본값으로 되돌리기</button>
+    </aside>
+
+    <div id="backdrop" class="backdrop" hidden></div>
+    <div id="toast" class="toast" role="status" hidden>
+      <span></span>
+      <button type="button">실행 취소</button>
+    </div>
+    <div id="announcer" class="sr-only" aria-live="polite"></div>
+  </body>
+</html>

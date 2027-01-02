@@ -1,0 +1,11 @@
+.env
+.env.*
+.claude/
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+.git/
+tests/
+requirements-dev.txt
+START.txt
