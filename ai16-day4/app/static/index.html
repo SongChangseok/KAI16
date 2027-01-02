@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="description" content="막연한 생각을 AI 코딩 도구에 바로 붙여 넣을 요청문으로 정리해 드려요.">
+<title>프롬프트 제작기</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/fonts/pretendard.css">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/chat.css">
+<script type="module" src="/static/chat.js"></script>
+</head>
+<body class="app">
+
+<!-- 시작 화면: 새 요청 적기 + 지금까지 만든 요청문 -->
+<div class="home" id="home" hidden>
+  <header class="top">
+    <img src="/static/icon.svg" alt="" width="30" height="30">
+    <strong>프롬프트 제작기</strong>
+    <span class="badge mock" title="실제 AI를 부르지 않고 연습용 답변을 보여 줘요" hidden>모의 응답</span>
+    <a id="compare" href="/local/compare" hidden>모델 비교</a>
+  </header>
+  <main>
+    <h1>어떤 일을 맡기고 싶으세요?</h1>
+    <p class="lead">떠오르는 대로 적으면 AI 코딩 도구에 붙여 넣을 요청문으로 정리해 드려요.</p>
+    <form class="start" id="start">
+      <textarea id="idea" rows="4" maxlength="50000" aria-label="하고 싶은 일" placeholder="무엇을 만들거나 바꾸고 싶은지 편하게 적어 주세요"></textarea>
+      <div class="start-end">
+        <button class="primary" id="go">요청문 만들기</button>
+      </div>
+    </form>
+    <div class="examples" id="examples" role="group" aria-label="예시 문장"></div>
+    <p class="error" id="home-error" role="alert" hidden></p>
+    <section id="works" aria-labelledby="works-title" hidden>
+      <header>
+        <h2 id="works-title">내 요청문</h2>
+        <label class="search"><span class="sr">요청문 검색</span><span data-icon="search"></span>
+          <input type="search" id="filter" placeholder="검색" autocomplete="off"></label>
+      </header>
+      <ul id="cards"></ul>
+      <p class="none" id="none" hidden>찾는 요청문이 없어요. 다른 말로 검색해 주세요.</p>
+      <p class="muted">이 브라우저에만 저장돼요.</p>
+    </section>
+  </main>
+</div>
+
+<!-- 작업 화면: 대화 + 요청문 문서 -->
+<div class="work" id="work" hidden>
+  <header class="top">
+    <a class="iconbtn" href="#/" aria-label="처음 화면으로" data-icon="left"></a>
+    <h1 id="title"></h1>
+    <button type="button" class="iconbtn" id="more" aria-label="이 요청 관리" aria-haspopup="true" data-icon="more"></button>
+    <span class="badge mock" title="실제 AI를 부르지 않고 연습용 답변을 보여 줘요" hidden>모의 응답</span>
+  </header>
+  <div class="tabs2" id="tabs" role="group" aria-label="화면 전환">
+    <button type="button" data-tab="talk">대화</button>
+    <button type="button" data-tab="doc">요청문</button>
+  </div>
+  <main class="talk" aria-label="대화">
+    <div class="stage">
+      <div id="log"></div>
+      <button type="button" class="iconbtn" id="down" aria-label="최근 내용으로 이동" data-icon="down" hidden></button>
+    </div>
+    <form id="composer">
+      <div class="notice" id="error" role="alert" hidden>
+        <p id="error-text"></p><button type="button" id="retry">다시 보내기</button>
+      </div>
+      <div class="box">
+        <textarea id="input" rows="1" maxlength="50000" aria-label="메시지"></textarea>
+        <button class="primary" id="send">보내기</button>
+      </div>
+    </form>
+  </main>
+  <aside class="doc" id="doc" aria-label="요청문">
+    <article class="paper">
+      <header>
+        <h2>요청문</h2>
+        <div class="versions" id="versions" role="group" aria-label="버전 선택"></div>
+      </header>
+      <div class="sheet" id="sheet"></div>
+      <footer>
+        <div class="polish" id="polish" role="group" aria-label="요청문 다듬기"></div>
+        <div id="copy-slot"></div>
+      </footer>
+    </article>
+  </aside>
+</div>
+<p class="sr" id="status" role="status"></p>
+
+<div class="menu" id="session-menu" popover>
+  <button type="button" id="menu-rename"><span data-icon="pencil"></span>이름 바꾸기</button>
+  <button type="button" id="menu-delete"><span data-icon="trash"></span>삭제하기</button>
+</div>
+<dialog id="rename" aria-labelledby="rename-title">
+  <form method="dialog">
+    <h2 id="rename-title">이름 바꾸기</h2>
+    <input id="rename-input" maxlength="60" required autocomplete="off" aria-labelledby="rename-title">
+    <div class="two"><button type="button" data-close>닫기</button><button class="primary" value="ok">바꾸기</button></div>
+  </form>
+</dialog>
+<dialog id="remove" aria-labelledby="remove-title" aria-describedby="remove-text">
+  <form method="dialog">
+    <h2 id="remove-title">요청문을 삭제할까요?</h2>
+    <p id="remove-text"></p>
+    <div class="two"><button type="button" data-close autofocus>닫기</button><button class="danger" value="ok">삭제하기</button></div>
+  </form>
+</dialog>
+</body>
+</html>

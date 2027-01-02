@@ -1,0 +1,136 @@
+/* 공통 토큰과 컴포넌트. 기준은 DESIGN.md이며, 화면에서는 팔레트 대신 아래 역할 이름만 쓴다. */
+:root { color-scheme: light dark;
+  /* 표면 */
+  --bg: light-dark(oklch(1 0 0), oklch(0.207 0.010 286));
+  --side: light-dark(oklch(0.985 0.002 248), oklch(0.174 0.006 286));
+  --page: light-dark(oklch(0.966 0.003 248), oklch(0.174 0.006 286));
+  --card: light-dark(oklch(1 0 0), oklch(0.247 0.013 285));
+  --float: light-dark(oklch(1 0 0), oklch(0.297 0.016 285));
+  --soft: light-dark(oklch(0.249 0.081 256 / .05), oklch(0.897 0.052 285 / .11));
+  --field: light-dark(oklch(0.205 0.064 253 / .02), oklch(0.875 0.061 285 / .05));
+  --dim: light-dark(oklch(0 0 0 / .2), oklch(0 0 0 / .56));
+  /* 선 */
+  --line: light-dark(oklch(0.930 0.005 248), oklch(0.361 0.019 285));
+  /* 글자 */
+  --text: light-dark(oklch(0.237 0.020 258), oklch(1 0 0));
+  --body: light-dark(oklch(0.357 0.028 257), oklch(0.919 0.001 286));
+  --sub: light-dark(oklch(0.460 0.028 256), oklch(0.818 0.004 286));
+  --muted: light-dark(oklch(0.562 0.025 254), oklch(0.701 0.009 286));
+  --hint: light-dark(oklch(0.666 0.021 253), oklch(0.596 0.014 286));
+  /* 강조 */
+  --fill: oklch(0.620 0.191 258); --on-accent: oklch(1 0 0);
+  --accent: light-dark(oklch(0.532 0.194 260), oklch(0.740 0.139 250));
+  --mine: light-dark(oklch(0.959 0.020 250), oklch(0.300 0.062 267));
+  --bubble: oklch(0.575 0.198 259);
+  --danger-fill: oklch(0.641 0.208 21);
+  --danger: light-dark(oklch(0.556 0.209 24), oklch(0.747 0.152 16));
+  --danger-soft: light-dark(oklch(0.755 0.140 17 / .15), oklch(0.595 0.219 23 / .22));
+  --success: oklch(0.672 0.160 157);
+  /* 그림자와 움직임 */
+  --shadow-menu: 0 16px 60px light-dark(oklch(0.220 0.064 251 / .10), oklch(0 0 0 / .25));
+  --shadow-toast: 0 2px 30px oklch(0.220 0.064 251 / .10);
+  --out: 200ms cubic-bezier(.25, .1, .25, 1);
+  --quick: 350ms cubic-bezier(.2, 1, .35, 1);
+  --rapid: 200ms cubic-bezier(.4, 1, .5, 1);
+  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Roboto, "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--body); font: 400 15px/1.5 var(--font); letter-spacing: -.005em; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; }
+button, select, textarea, input { font: inherit; letter-spacing: inherit; color: inherit; }
+h1, h2, h3 { color: var(--text); }
+h1 { font-size: 20px; line-height: 1.45; letter-spacing: -.015em; margin: 0; }
+h2 { font-size: 17px; margin: 0; }
+a { color: var(--accent); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--fill); outline-offset: 2px; }
+.icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.icon.s { width: 20px; height: 20px; }
+.icon.xs { width: 16px; height: 16px; stroke-width: 2; }
+.muted { color: var(--muted); font-size: 13px; }
+.error { color: var(--danger); }
+.badge { border-radius: 11px; padding: 3px 7px; font-size: 12px; font-weight: 700; background: var(--soft); color: var(--sub); white-space: nowrap; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 버튼: 기본은 옅은(weak dark) medium. 주요 액션만 .primary로 채운다. */
+button { position: relative; border: 0; border-radius: 10px; min-height: 38px; padding: 2px 16px; background: var(--soft); color: var(--sub); font-size: 15px; font-weight: 600; line-height: 1.252; cursor: pointer; transition: scale var(--quick), background-color var(--out), color var(--out), opacity 100ms ease-in-out; }
+button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; transition: opacity var(--quick); pointer-events: none; }
+button:hover:not(:disabled)::after { opacity: .05; }
+button:active:not(:disabled) { scale: .96; transition: scale var(--rapid); }
+button:active:not(:disabled)::after { opacity: .12; }
+button:disabled { cursor: default; color: color-mix(in oklab, var(--sub) 30%, transparent); }
+button.primary { background: var(--fill); color: var(--on-accent); }
+button.danger { background: var(--danger-fill); color: var(--on-accent); }
+button:is(.primary, .danger)::after { background: oklch(0 0 0); }
+button:is(.primary, .danger):hover:not(:disabled)::after { opacity: .08; }
+button:is(.primary, .danger):active:not(:disabled)::after { opacity: .26; }
+button:is(.primary, .danger):disabled { color: var(--on-accent); opacity: .3; }
+
+/* 입력창: 포커스는 테두리 대신 옅은 막으로 알린다. */
+select, textarea, input:not([type]), input[type=search] { border: 1px solid var(--line); border-radius: 14px; background: var(--field); color: var(--body); padding: 14px 16px; transition: background-color .2s ease; }
+select { min-height: 44px; padding: 8px 12px; border-radius: 12px; }
+textarea { width: 100%; resize: vertical; }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--fill); vertical-align: -3px; }
+::placeholder { color: var(--hint); opacity: 1; }
+
+/* 답변 */
+.md { color: var(--body); overflow-wrap: anywhere; }
+.md > * { margin: 0 0 16px; }
+.md > :last-child { margin-bottom: 0; }
+.md ul, .md ol { padding-left: 1.6em; }
+.md li + li { margin-top: 8px; }
+.md li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+.md h3 { font-size: 18px; font-weight: 600; margin: 28px 0 8px; }
+.md h3:first-child { margin-top: 0; }
+.md strong { font-weight: 700; color: var(--text); }
+.md hr { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
+.md code { background: var(--soft); border-radius: 4px; padding: 2px 5px; font-size: .9em; }
+
+/* 요청문 카드: 이 제품의 결과물 */
+.request { border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
+.md > .request { margin: 24px 0; }
+.md > .request:first-child { margin-top: 0; }
+.md > .request:last-child { margin-bottom: 0; }
+.request header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; padding: 11px 12px 11px 20px; background: var(--bg); border-bottom: 1px solid var(--line); border-radius: 15px 15px 0 0; }
+.request header strong { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.request header button { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.request pre { margin: 0; padding: 20px; white-space: pre-wrap; font: 400 16px/1.5 var(--font); color: var(--text); }
+.request.code pre { font: 14px/1.6 ui-monospace, Menlo, Consolas, monospace; }
+
+.iconbtn { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 12px; background: none; color: var(--sub); }
+a.iconbtn:hover { background: var(--soft); }
+span[data-icon] { display: inline-grid; flex: none; }
+.waiting { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--muted); font-size: 15px; animation: appear .3s .4s both; }
+.loader { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--fill); animation: spin 1.8s linear infinite; }
+@keyframes spin { to { rotate: 1turn; } }
+@keyframes appear { from { opacity: 0; } }
+/* 메뉴, 대화상자, 토스트 */
+.menu { position: fixed; inset: auto; margin: 0; min-width: 180px; padding: 10px; border: 1px solid var(--line); border-radius: 20px; background: color-mix(in oklab, var(--float) 90%, transparent); backdrop-filter: blur(30px); box-shadow: var(--shadow-menu); color: var(--sub); }
+.menu:popover-open { animation: pop var(--quick); }
+.menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 8px; background: none; font-size: 17px; font-weight: 500; }
+.menu #menu-delete { color: var(--danger); }
+@keyframes pop { from { opacity: 0; scale: .92; } }
+dialog { width: min(320px, calc(100vw - 64px)); padding: 0; border: 0; border-radius: 24px; background: var(--float); color: var(--muted); }
+dialog::backdrop { background: var(--dim); }
+dialog[open] { animation: pop var(--quick); }
+dialog form { padding: 22px 16px 16px; }
+dialog h2 { padding: 0 6px; font-size: 20px; line-height: 1.45; font-weight: 700; letter-spacing: -.015em; }
+dialog p { margin: 8px 0 0; padding: 0 6px; font-weight: 500; }
+dialog input { width: 100%; margin-top: 16px; font-size: 17px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 20px; }
+.two button { min-height: 48px; border-radius: 14px; font-size: 17px; }
+
+.badge.done { background: color-mix(in oklab, var(--fill) 16%, transparent); color: var(--accent); }
+@media (max-width: 640px) {
+  /* 대화상자는 화면 아래 시트로 바꾼다 */
+  dialog { width: calc(100vw - 20px); max-width: none; margin: auto 10px max(10px, env(safe-area-inset-bottom)); border-radius: 28px; }
+  dialog[open] { animation-name: rise; }
+  dialog form { padding: 28px 20px 20px; }
+  .two button { min-height: 56px; border-radius: 16px; }
+}
+@keyframes rise { from { translate: 0 60px; opacity: 0; } }
+
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: .01ms !important; animation-duration: 1.8s !important; }
+}
