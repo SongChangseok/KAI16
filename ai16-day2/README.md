@@ -18,7 +18,7 @@ macOS·Linux에서는 `python3 -m venv .venv`로 만들고 `.venv/bin/python`을
 
 ## Vercel 배포
 
-1. GitHub 저장소를 Vercel로 가져오고 **Root Directory**를 `ai16-chatbot`으로 지정합니다. Framework Preset은 FastAPI입니다.
+1. GitHub 저장소를 Vercel로 가져오고 **Root Directory**를 `ai16-day2`으로 지정합니다. Framework Preset은 FastAPI입니다.
 2. **Production** 환경 변수에 `OPENROUTER_API_KEY`를 등록합니다. `.env`는 올리지 않습니다.
 3. 배포한 뒤 시크릿 창에서 Production 도메인이 로그인 없이 열리는지 확인합니다.
 
